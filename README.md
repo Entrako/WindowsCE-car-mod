@@ -48,7 +48,7 @@ Below is first what happened on this car, then a step-by-step guide for anyone w
 1. The adapter, sold as "USB Ethernet", turned out to be a **Realtek RTL8192CU** Wi-Fi chip (USB ID `0BDA:8178`).
 2. Realtek had made a **Windows CE 6 ARM driver** for it (`RTLWFAG.DLL`, an NDIS miniport), found in an archived driver package.
 3. The driver loaded, but nothing was received and the screen froze. The cause was a **bug in the car's own USB host driver**: incoming transfers only finished when the buffer filled to the exact byte, so the first shorter packet left the pipe waiting forever. USB sticks never trigger it; network adapters trigger it on the first packet.
-4. Our Wi-Fi program (**WIFILINK**) fixes that bug **in memory** while it runs and undoes it on exit. Nothing on the car's flash changed. With that (v2.4) the car saw nearby networks on every scan.
+4. A patched copy of the Realtek driver fixes that bug **in memory** when our Wi-Fi program (**WIFILINK**) asks it to, and undoes it on exit. Nothing on the car's flash changed. With that (v2.4) the car saw nearby networks on every scan.
 5. WIFILINK then joins a network, runs screen sharing (VNC) and a small "file door" for sending files and running programs. Later **CARLINK** made the car dial out to a cloud relay so it can be reached from anywhere.
 
 ### Step-by-step guide
@@ -88,14 +88,19 @@ Then search for a Windows CE driver for that chip. Realtek published CE drivers 
 - Inspect it before putting it on the car. A bad driver can freeze the unit (the reset pinhole or a full power cycle gets you back).
 
 #### Step 5. Install the driver
-Windows CE loads a USB driver when it finds a registry key under `HKLM\Drivers\USB\LoadClients` that matches the device. The key is named after the vendor and product ID **in decimal**. For `0BDA:8178` that is `3034_33144`:
+Windows CE loads a USB driver when it finds a registry key under `HKLM\Drivers\USB\LoadClients` that matches the device. The key is named after the vendor and product ID **in decimal**. For `0BDA:8178` that is `3034_33144`. These are the keys our Wi-Fi program writes on this car:
 
 ```
 HKLM\Drivers\USB\LoadClients\3034_33144\Default\Default\RTL8192CU
-    DLL = "RTLWFAG.DLL"
+    DLL = <the driver DLL>
+HKLM\Drivers\USB\ClientDrivers\RTL8192CU          (USB client driver settings)
+HKLM\Comm\RTL8192CU                                  (the NDIS miniport: DisplayName, Group, ImagePath, Linkage\Route)
+HKLM\Comm\RTL8192CU1\Parms                          (the adapter instance: BusType, ...)
+HKLM\Comm\RTL8192CU1\Parms\TcpIp                   (EnableDHCP = 1, or a fixed IpAddress / Subnetmask / DefaultGateway)
+HKLM\Comm\Tcpip\Linkage   Bind  += RTL8192CU1       (tells TCP/IP to use the adapter)
 ```
 
-The network side of the driver also needs its own settings (usually under `HKLM\Comm\<driver name>`), which come from the package's `.reg` file.
+The values come from the `.reg` file in the driver package. Check yours against it.
 
 Then:
 1. Copy the DLL to persistent storage, and to `\Windows` (or reference it by full path) so the system can find it.
@@ -119,14 +124,14 @@ If that matches, the unit's USB host controller driver may have the same **short
 How it was solved here:
 1. Disassemble the unit's USB host controller driver (here `musbhcd.dll`, for the Mentor MUSB controller) and find where bulk-IN transfers are marked as complete.
 2. Confirm it only completes when the byte count equals the buffer size, and ignores a short packet.
-3. At run time, after the driver is loaded, change those few instructions **in memory** so a short packet also completes the transfer.
-4. Restore the original bytes when the Wi-Fi program exits.
+3. Put the fix in a **patched copy of the Wi-Fi driver**. A driver runs inside the system, so it can reach the host controller driver's code in memory. When the Wi-Fi program asks it to (a private driver request), it changes those few instructions so a short packet also completes the transfer.
+4. Undo it again when the Wi-Fi program exits, or from the driver's unplug handler if the adapter is pulled out. The Wi-Fi program logs whether the fix is on, off or was left on by an earlier run.
 
 The exact bytes and addresses are specific to each unit's driver build, so this is a method, not a copy-paste fix. Patching in memory instead of on flash means a restart always brings the stock driver back, which keeps the risk low.
 
 #### Step 8. Join a network
 These units usually have no Wi-Fi settings screen, so your program has to do it:
-- Scan and pick the network through the NDIS 802.11 interface (the same one the driver exposes).
+- Talk to the driver through **NDISUIO** (the NDIS user-mode I/O driver built into CE): request a scan, read the list of networks, and set the SSID to join. Our program also reads back the current SSID and BSSID to confirm the join.
 - Start simple: an **open network** made just for the car (most phone hotspots and MiFi routers can create a guest network). This rules out password problems while testing.
 - Once that works, move to a normal WPA2 network.
 - Use **2.4 GHz**. Many adapters of that era don't do 5 GHz.
@@ -138,7 +143,7 @@ Put your Wi-Fi program in the folder your unit runs at start-up. On this car the
 #### Step 10. Make it useful
 On this car, once the network was up:
 - **Screen sharing (VNC):** the car screen appears on the laptop (on a Mac: Finder > Go > Connect to Server, `vnc://<car address>`), and you can click on it. Protect it with a password.
-- **A file door:** a small service that can send a file, fetch a file, list a folder, start and stop a program. This replaces the USB stick.
+- **A file door:** a small service on the car (port 8080, protected by a key) that can send a file, fetch a file, list a folder, start and stop a program, take a screenshot and tap the screen. [`tools/hgcar.py`](tools/hgcar.py) is the computer side. This replaces the USB stick.
 - **A cloud relay:** the car connects out to a small relay on the internet, so it can be reached from anywhere without opening ports on the network.
 
 ### Wi-Fi adapter or an Android phone on a cable?
@@ -177,8 +182,8 @@ This car was later also connected to the internet a second way: an Android phone
 | `WIFILINK.EXE` | Loads the Wi-Fi driver, patches the USB bug in RAM, joins the network, screen sharing + file door |
 | `CARLINK.EXE` | Connects the car to a cloud relay so it can be reached remotely |
 | `USBGUARD.EXE` | Keeps the stock media app from fighting the adapter |
-| `HOME.EXE` | The custom home screen |
-| `PLAYER.EXE` | Full-screen music player |
+| `HOME.EXE` | The custom home screen ([layout](apps/home)) |
+| `PLAYER.EXE` | Full-screen music player ([source](apps/player)) |
 | `ARTSW.EXE` | Switches the music tile picture on the home screen ([source](apps/player-tile-switch)) |
 | Map viewer | Offline map shown by the MAP button |
 

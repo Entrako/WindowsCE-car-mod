@@ -1,0 +1,47 @@
+# HOME screen layout. Lines: name = x, y (text baseline), align (L/C/R), font, colour RRGGBB
+# Fonts in home.fnt: clock (80 px digits), temp (30), title (20), date (17), text (15), small (13), icons (44)
+background = home.bmp
+
+clock        = 563, 137, C, clock, FFFFFF
+date         = 563, 167, C, date,  C9BDB6
+weather_icon = 726, 113, L, icons, F2A24B
+temp         = 748, 143, C, temp,  FFFFFF
+cond         = 748, 166, C, small, C9BDB6
+prayer       = 514, 240, L, title, FFFFFF
+prayer_in    = 514, 261, L, text,  C9BDB6
+iqama        = 514, 281, L, text,  C9BDB6
+
+# touch zones: tapN = left, top, right, bottom, action   (nav = map, phone = phone screen, stock = show the stock screen)
+tap1 = 547, 350, 622, 441, nav
+tap2 = 633, 350, 707, 441, phone
+tap3 = 719, 350, 792, 441, stock
+tap4 = 290, 365, 345, 430, music_prev
+tap5 = 350, 365, 412, 430, music_play
+tap6 = 420, 365, 470, 430, music_next
+# hold the clock for 4 seconds = switch the home screen off (stays off until the next install)
+tap7 = 455, 62, 672, 172, off
+
+# stock screens the home screen covers (part of the window title, comma separated)
+over = IDC_SHOT_HMIRADIO
+
+# clock: the car's own clock is UTC; Libya = +120 minutes. clock_12h = 1 -> 7:05, 0 -> 19:05
+tz_minutes = 120
+clock_12h = 1
+
+# prayer times: position, method (Egyptian General Authority), minutes to add to Fajr, Dhuhr, Asr, Maghrib, Isha
+lat = 32.8872
+lon = 13.1913
+fajr_angle = 19.5
+isha_angle = 17.5
+asr_shadow = 1
+prayer_adjust = 0, 1, 0, 0, 0
+# iqama: minutes after the adhan for Fajr, Dhuhr, Asr, Maghrib, Isha (0 = do not show). Set these to your mosque's.
+iqama_after = 20, 15, 15, 10, 15
+
+# the temperature number: car = the car's own outside sensor (no network needed), net = from the weather service
+temp_from = car
+
+# weather icon + text over Wi-Fi (plain HTTP). weather = 0 switches it off
+weather = 1
+weather_host = api.open-meteo.com
+weather_port = 80
