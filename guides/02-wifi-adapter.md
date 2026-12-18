@@ -25,7 +25,7 @@ Below is first what happened on this car, then a step-by-step guide for anyone w
 ### Step 0. What you need
 - A head unit running Windows CE (this guide assumes CE 6 on ARM, the common case for 2008-2015 units)
 - A USB host port on the unit
-- A USB Wi-Fi adapter whose chip has a Windows CE driver (see Step 3)
+- A USB Wi-Fi adapter. Easiest if its chip already has a Windows CE driver (see Step 3). If not, see [No Windows CE driver?](#no-windows-ce-driver-you-still-have-options)
 - A USB stick, a USB mouse, and a computer to work on
 - A Wi-Fi network for the car: a phone hotspot or a small mobile router (MiFi) that stays in the car
 
@@ -37,7 +37,7 @@ The name on the box often says nothing about the chip inside. You need the **USB
 - Easiest: plug the adapter into a computer. On a Mac: System Information > USB. On Linux: `lsusb`. On Windows: Device Manager > the device > Details > Hardware Ids.
 - On the car itself: a tiny probe driver that registers for "any USB device" and logs what it sees. That is how this project found `0BDA:8178` (Realtek RTL8192CU).
 
-Then search for a Windows CE driver for that chip. Realtek published CE drivers for several of its USB Wi-Fi chips in that era, which is why the RTL8192CU family is a good bet. If you're buying an adapter for this, pick one whose chip you have already found a CE driver for.
+Then search for a Windows CE driver for that chip. Realtek published CE drivers for several of its USB Wi-Fi chips in that era, which is why the RTL8192CU family is a good bet. If you're buying an adapter for this, one with a known CE driver saves the most time. If your adapter has none, it isn't the end: see [No Windows CE driver?](#no-windows-ce-driver-you-still-have-options)
 
 ### Step 4. Get and check the driver
 - The driver should be a DLL built for **Windows CE, ARM**. You can check it on a computer: in the PE header the machine type is `0x01C0` or `0x01C2` (ARM / ARM Thumb). An x86 or desktop Windows driver will not load.
@@ -119,6 +119,13 @@ This car was later also connected to the internet a second way: an Android phone
 | Bugs we hit | Car's USB host froze on short incoming packets | Car's USB host froze on large outgoing writes |
 
 **Which to pick:** start with the **Wi-Fi adapter** if you can find a supported chip (the RTL8192CU family worked here). It is fewer pieces, comes online faster, and gives the whole car a normal network. Go with the **Android phone** when no adapter driver exists for your unit, or when you want a phone living in the car anyway.
+
+## No Windows CE driver? You still have options
+
+A ready-made driver is the easy path, not the only one. This car went online without any stock driver in two ways, and both started from "there's no driver for this":
+- **Android phone on the USB cable.** No Wi-Fi chip driver at all: a small USB driver on the car (written with AI help) talks to the phone, and the phone shares its internet. See the comparison table above.
+- **Write or port a driver.** The car's USB stack is standard Windows CE, so a driver can be written for it. The Linux drivers for most USB Wi-Fi chips are open source and can guide your AI. It's more work than a ready driver, but it's the same kind of work this project already did for the phone link.
+- **Swap the adapter.** Cheap adapters with older Realtek chips (RTL8192CU / RTL8188CUS family) are still sold and are the quickest fix if you just want it working.
 
 ## Troubleshooting
 

@@ -14,7 +14,7 @@ You're a good fit if:
 - [ ] Your factory screen runs **Windows CE** (search your car + "head unit Windows CE")
 - [ ] There's a **known way into the Windows desktop** (a button combo, engineering menu or USB auto-run)
 - [ ] The unit has a **USB port**
-- [ ] You can find a **USB Wi-Fi adapter with a Windows CE driver** (see [guide 02](guides/02-wifi-adapter.md))
+- [ ] You have a **way to get it online**: easiest with a USB Wi-Fi adapter that has a Windows CE driver, but not required. An Android phone on the USB cable, or a driver your AI writes, can work too (see [guide 02](guides/02-wifi-adapter.md))
 - [ ] You're OK spending evenings in a parked car
 
 If you tick the first two, you can start. The rest you'll find out along the way.
