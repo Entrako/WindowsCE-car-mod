@@ -141,6 +141,23 @@ On this car, once the network was up:
 - **A file door:** a small service that can send a file, fetch a file, list a folder, start and stop a program. This replaces the USB stick.
 - **A cloud relay:** the car connects out to a small relay on the internet, so it can be reached from anywhere without opening ports on the network.
 
+### Wi-Fi adapter or an Android phone on a cable?
+
+This car was later also connected to the internet a second way: an Android phone plugged into the USB port, sharing its connection over the cable through our own small USB driver. Both ways ended up passing full car-restart tests. Here is how they compare:
+
+| | USB Wi-Fi adapter | Android phone on the USB cable |
+|---|---|---|
+| What you need | An adapter whose chip has a Windows CE driver for your CPU | Any Android phone with USB debugging on, plus a custom driver on the car and a small app on the phone |
+| Hardest part | Finding a driver for that exact chip, CPU and CE version | Writing the car-side USB driver (this one took many versions) |
+| What you get | A real network: every program on the car can use it as is | Only the connections the driver forwards; anything else needs extra work |
+| Time to online after start | About 30 s | About 75 s |
+| Moving parts | Adapter + hotspot | Phone, phone app, USB debugging permission, forwarder |
+| Power | Adapter draws from the car's port (about 500 mA) | Phone has its own battery and charges from the car |
+| Carries over to other units | Only if your unit's CPU/CE version has a driver for an adapter you can buy | Better: it uses the standard CE USB stack, not a chip driver |
+| Bugs we hit | Car's USB host froze on short incoming packets | Car's USB host froze on large outgoing writes |
+
+**Which to pick:** start with the **Wi-Fi adapter** if you can find a supported chip (the RTL8192CU family worked here). It is fewer pieces, comes online faster, and gives the whole car a normal network. Go with the **Android phone** when no adapter driver exists for your unit, or when you want a phone living in the car anyway.
+
 ### Troubleshooting
 
 | Symptom | Likely cause | What to do |
