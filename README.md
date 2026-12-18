@@ -41,61 +41,117 @@ Two things matter early:
 
 This is the piece that made everything else possible. Before Wi-Fi, every change meant: build on a laptop, copy to a USB stick, walk to the car, boot into Windows, copy, test, walk back. After Wi-Fi, the AI doing the engineering could see the car screen, tap it, send files, run programs and read logs by itself, in real time.
 
-### 1. Find out what the adapter really is
+Below is first what happened on this car, then a step-by-step guide for anyone with a Windows CE screen and a USB Wi-Fi adapter.
 
-The car's USB port only ships with drivers for sticks, keyboards and mice. There is no driver for any network hardware, even though the network software itself (NDIS, TCP/IP, Winsock) is built into the system.
+### What happened on this car (short version)
 
-The adapter we had was sold as a "USB Ethernet adapter". A small read-only probe program, run from the USB stick, registered itself as a USB driver for "any device" and reported what was plugged in. The answer was a **Realtek RTL8192CU Wi-Fi chip** (USB ID `0BDA:8178`). That was good news twice over: no cable needed, and it proved we could add our own USB drivers from the stick without flashing anything.
+1. The adapter, sold as "USB Ethernet", turned out to be a **Realtek RTL8192CU** Wi-Fi chip (USB ID `0BDA:8178`).
+2. Realtek had made a **Windows CE 6 ARM driver** for it (`RTLWFAG.DLL`, an NDIS miniport), found in an archived driver package.
+3. The driver loaded, but nothing was received and the screen froze. The cause was a **bug in the car's own USB host driver**: incoming transfers only finished when the buffer filled to the exact byte, so the first shorter packet left the pipe waiting forever. USB sticks never trigger it; network adapters trigger it on the first packet.
+4. Our Wi-Fi program (**WIFILINK**) fixes that bug **in memory** while it runs and undoes it on exit. Nothing on the car's flash changed. With that (v2.4) the car saw nearby networks on every scan.
+5. WIFILINK then joins a network, runs screen sharing (VNC) and a small "file door" for sending files and running programs. Later **CARLINK** made the car dial out to a cloud relay so it can be reached from anywhere.
 
-### 2. Find a driver
+### Step-by-step guide
 
-Realtek did make a Windows CE 6 (ARM) driver for the RTL8192CU family. It was found in an archived driver package, downloaded on the laptop, and checked before it went near the car. The driver is an NDIS miniport DLL (`RTLWFAG.DLL`).
+#### Step 0. What you need
+- A head unit running Windows CE (this guide assumes CE 6 on ARM, the common case for 2008-2015 units)
+- A USB host port on the unit
+- A USB Wi-Fi adapter whose chip has a Windows CE driver (see Step 3)
+- A USB stick, a USB mouse, and a computer to work on
+- A Wi-Fi network for the car: a phone hotspot or a small mobile router (MiFi) that stays in the car
 
-### 3. Load it
+#### Step 1. Get to the Windows CE desktop
+Most units hide Windows behind the car software. Ways in, from most to least common:
+- **A hidden button combo.** On this car, holding 3 buttons (including MAP) through a restart opens the Windows CE desktop. Owners' forums for your car are the best place to find yours.
+- **An auto-run file on a USB stick.** Some units run a program with a set name from the stick at start-up. Be careful: the same mechanism is used for official updates.
 
-A Windows CE USB client driver is loaded by a registry key under `HKLM\Drivers\USB\LoadClients`, named after the vendor and product ID in decimal (`0x0BDA` = 3034, `0x8178` = 33144). In the standard Windows CE layout it looks like this:
+Once in, plug in a USB mouse. Take the stick **out** before using the combo if it holds update files, or the unit may start flashing instead.
+
+#### Step 2. Learn your unit before changing anything
+Copy every internal disk to the stick (Copy, never Cut) and study it on a computer. Find:
+- **The CPU.** File names in `\Windows` usually give it away (on this car `omap2430_*.dll` = TI OMAP2430). You need the CPU family to pick a driver: almost all of these units are ARM, so you want an **ARMV4I** build.
+- **The Windows CE version.** Shown in the Control Panel's System page, or in the image files. A CE 6 unit needs a CE 6 driver (CE 5 drivers often work but are not guaranteed).
+- **That networking is built in.** Look for `ndis.dll`, `tcpstk.dll`, `ws2.dll` in `\Windows`. If they're there, you only need the hardware driver. A `ceconfig.h` file, if present, lists every feature built into the image.
+- **What survives a restart.** On many units `\Windows` and the registry are rebuilt at every boot. Find the internal folder that keeps files (here `\DiskA3`).
+- **How to start your own program at boot.** You need a program on persistent storage that runs at start-up. On this car, the start-up helper runs every `.exe` in one folder on `\DiskA3`.
+
+#### Step 3. Identify the adapter's chip
+The name on the box often says nothing about the chip inside. You need the **USB vendor and product ID (VID:PID)**:
+- Easiest: plug the adapter into a computer. On a Mac: System Information > USB. On Linux: `lsusb`. On Windows: Device Manager > the device > Details > Hardware Ids.
+- On the car itself: a tiny probe driver that registers for "any USB device" and logs what it sees. That is how this project found `0BDA:8178` (Realtek RTL8192CU).
+
+Then search for a Windows CE driver for that chip. Realtek published CE drivers for several of its USB Wi-Fi chips in that era, which is why the RTL8192CU family is a good bet. If you're buying an adapter for this, pick one whose chip you have already found a CE driver for.
+
+#### Step 4. Get and check the driver
+- The driver should be a DLL built for **Windows CE, ARM**. You can check it on a computer: in the PE header the machine type is `0x01C0` or `0x01C2` (ARM / ARM Thumb). An x86 or desktop Windows driver will not load.
+- Driver packages usually include a `.reg` file with the registry settings. Keep it: you need it in Step 5.
+- Inspect it before putting it on the car. A bad driver can freeze the unit (the reset pinhole or a full power cycle gets you back).
+
+#### Step 5. Install the driver
+Windows CE loads a USB driver when it finds a registry key under `HKLM\Drivers\USB\LoadClients` that matches the device. The key is named after the vendor and product ID **in decimal**. For `0BDA:8178` that is `3034_33144`:
 
 ```
 HKLM\Drivers\USB\LoadClients\3034_33144\Default\Default\RTL8192CU
-    DLL = RTLWFAG.DLL
+    DLL = "RTLWFAG.DLL"
 ```
 
-Because the registry is rebuilt at every boot, our Wi-Fi program (started with the car) adds this key every time, before the adapter is used.
+The network side of the driver also needs its own settings (usually under `HKLM\Comm\<driver name>`), which come from the package's `.reg` file.
 
-### 4. The freeze, and the real bug
+Then:
+1. Copy the DLL to persistent storage, and to `\Windows` (or reference it by full path) so the system can find it.
+2. Write the registry keys.
+3. Plug in the adapter **directly** into the port (no hub at first).
 
-The driver loaded, saw the chip, and then nothing came in. Worse, the screen froze so hard that only the button combo or the reset pinhole brought it back.
+If your unit rebuilds the registry at every boot (most do), your start-up program has to write these keys and copy the DLL **every time the car starts**, before the adapter is used. On this car WIFILINK does that.
 
-The cause was not the Wi-Fi driver. Disassembling the car's own **USB host controller driver** showed a bug in incoming (bulk IN) transfers: a transfer only completed when the buffer was filled to the exact byte. The first "short" packet, smaller than the buffer, left the pipe waiting forever. A USB stick never sends short packets, so the bug never showed in normal use. A Wi-Fi adapter sends one on the very first network packet.
+#### Step 6. Check that it works
+Signs that the driver loaded: the adapter's LED comes on, and a network adapter appears to Windows (a test program can list adapters with `GetAdaptersInfo` and show the adapter's MAC address).
 
-### 5. The fix: patch it in memory
+Then try a scan. If you see nearby networks, skip to Step 8.
 
-Flashing a modified system driver was too risky. Instead, our Wi-Fi program patches the bug **in RAM** while it runs, so short packets complete normally, and undoes the patch when it exits. Nothing on the car's flash is changed, and a restart always returns to stock. With that fix (WIFILINK v2.4) the car listed nearby networks on every scan.
+#### Step 7. If it loads but receives nothing, or the screen freezes
+This is what happened here. Typical signs:
+- The adapter is found and its MAC address is read, but the scan list stays empty and the receive counter stays at 0.
+- The screen freezes hard shortly after the driver starts.
 
-### 6. Join a network
+If that matches, the unit's USB host controller driver may have the same **short-packet bug**. A USB stick never sends a bulk-IN packet smaller than the buffer, so the bug never shows in normal use, but network adapters do it all the time.
 
-The stock system has no Wi-Fi settings screen, so WIFILINK also handles scanning and joining. The first network was an open guest network made just for the car; later versions join a normal WPA2 network (a mobile hotspot that lives in the car).
+How it was solved here:
+1. Disassemble the unit's USB host controller driver (here `musbhcd.dll`, for the Mentor MUSB controller) and find where bulk-IN transfers are marked as complete.
+2. Confirm it only completes when the byte count equals the buffer size, and ignores a short packet.
+3. At run time, after the driver is loaded, change those few instructions **in memory** so a short packet also completes the transfer.
+4. Restore the original bytes when the Wi-Fi program exits.
 
-### 7. Make it useful
+The exact bytes and addresses are specific to each unit's driver build, so this is a method, not a copy-paste fix. Patching in memory instead of on flash means a restart always brings the stock driver back, which keeps the risk low.
 
-Once online, WIFILINK added:
-- **Screen sharing (VNC):** the car screen shows on a laptop and can be clicked from there.
-- **A file door:** a small command service to send files, fetch files, list folders, start and stop programs.
+#### Step 8. Join a network
+These units usually have no Wi-Fi settings screen, so your program has to do it:
+- Scan and pick the network through the NDIS 802.11 interface (the same one the driver exposes).
+- Start simple: an **open network** made just for the car (most phone hotspots and MiFi routers can create a guest network). This rules out password problems while testing.
+- Once that works, move to a normal WPA2 network.
+- Use **2.4 GHz**. Many adapters of that era don't do 5 GHz.
+- The built-in TCP/IP stack gets an address by DHCP once the link is up. Test with a ping or a small HTTP request.
 
-Later, a second program, **CARLINK**, made the car dial out to a small cloud relay. That means an AI session in the cloud can reach the car (screen, files, logs, run) without a laptop in the loop, from anywhere the car has internet.
+#### Step 9. Start it with the car
+Put your Wi-Fi program in the folder your unit runs at start-up. On this car the Wi-Fi joins about 3 seconds after the adapter is ready, and the remote link is online about 30 seconds after the car starts.
 
-### 8. Keep it alive
+#### Step 10. Make it useful
+On this car, once the network was up:
+- **Screen sharing (VNC):** the car screen appears on the laptop (on a Mac: Finder > Go > Connect to Server, `vnc://<car address>`), and you can click on it. Protect it with a password.
+- **A file door:** a small service that can send a file, fetch a file, list a folder, start and stop a program. This replaces the USB stick.
+- **A cloud relay:** the car connects out to a small relay on the internet, so it can be reached from anywhere without opening ports on the network.
 
-- The stock media app reacts to any USB device being plugged in, which fights the adapter. A small guard program (USBGUARD) catches those events and can re-plug the port if the adapter drops at start-up.
-- The car's USB port gives about 500 mA. Behind an unpowered hub the adapter powered up but received nothing, so plug it straight into the port (or use a powered hub).
-- Avoid forcing USB resets from software: on this unit a reset loop left the port dead until the next car restart.
+### Troubleshooting
 
-### What you need to repeat this
-- A head unit running Windows CE with a USB host port
-- A USB Wi-Fi adapter whose chip has a Windows CE driver for your CPU (RTL8192CU worked here)
-- A way into Windows CE (button combo, or a file the unit auto-runs from a stick)
-- A way to start your own program at boot from storage that survives a restart
-- On units with the same USB host bug: the in-memory patch described above
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Nothing happens when plugged in | No registry key, wrong VID:PID, or the DLL isn't found | Check the decimal key name and the DLL path |
+| Driver fails to load | Wrong CPU or CE version | Get an ARMV4I build for your CE version |
+| MAC read, but 0 networks and 0 received | USB host short-packet bug (Step 7), or not enough power | Try the in-memory fix; plug straight into the port |
+| Works on the port, not behind a hub | The port gives about 500 mA for everything | Use a powered hub or no hub |
+| Car's media screen jumps up when the adapter connects | The stock media app reacts to every USB device | A small guard program can catch those events (here USBGUARD) |
+| Port stops working until the next restart | Repeated USB resets from software | Don't force resets in a loop |
+| Everything is gone after a restart | Registry and `\Windows` are rebuilt at boot | Re-apply the driver and keys from your start-up program |
 
 ## What runs on the car
 
