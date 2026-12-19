@@ -62,6 +62,12 @@ Without Wi-Fi, every change is: build on your laptop, copy to a USB stick, walk 
 | Head unit | Mobis, Windows CE 6, TI OMAP2430 (ARM), 800x480 touch screen |
 | Wi-Fi adapter | Realtek RTL8192CU |
 
+## Other units
+
+| Unit | Status |
+|---|---|
+| [Toyota 86 GTS (Australia, 2017), Fujitsu Ten G-AVN11](units/toyota-86-au-fujitsu-ten-gavn11.md) | Research only. Windows CE 5 on SH-4, no known way in yet |
+
 ## Disclaimer
 
 This changes your car's head unit. You do it at your own risk. Keep backups, test while parked, and never work on the screen while driving.
