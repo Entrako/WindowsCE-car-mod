@@ -3,3 +3,6 @@
 *.elf
 *.bin
 t.ld
+# Card images hold licensed map data: never commit them
+*.img
+*.img.sha256

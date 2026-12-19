@@ -13,6 +13,7 @@ Research notes for a second unit. **Nothing here has been tested on the car yet.
 | Car | 2017 Toyota 86 GTS, Australian market | Owner |
 | Head unit | Toyota-branded 6.1" touchscreen. CD, USB, SD map card slot, DivX. Buttons: power/volume knob, AUDIO (DISP), voice, MAP | Owner (photo) |
 | Maker / model | Fujitsu Ten (now Denso Ten), G-AVN family. The map card names the device `ften_gavn11`, sku `aus_toy` | Checked |
+| Software version | **50.0811, dated 14/11/1** (1 Nov 2014). CD DSP version 1.04. From the Service Menu's *Version Information* screen | Checked (car) |
 | Boot images | The card holds `EB.DAT`, `MM.DAT`, `RG.DAT`, `SS.DAT`, each labelled `11G-AVN_CBU` | Checked |
 | OS | Windows CE. The boot images contain "Windows CE", "WINCE", `coredll` and CE image headers (`B000FF`, `ECEC`) | Checked (text found in the files, not seen running) |
 | CE version / CPU | Windows CE 5.0 on a Hitachi SH-4 | Source: [corolla-firmware-upgrade](https://github.com/Luke-Hanna/corolla-firmware-upgrade), same `11G-AVN_CBU` label |
@@ -25,9 +26,15 @@ Research notes for a second unit. **Nothing here has been tested on the car yet.
 | Partition | Start | Size | What's on it |
 |---|---|---|---|
 | 1, FAT32 | byte 32256 (sector 63) | 3.65 GB | The four `.DAT` boot images in the root, `navigation\` (iGO maps, voices, speech, licence), `device.nng` |
-| 2, type 0x0C | byte 3,645,702,144 | 303 MiB | Not readable by Windows. The Corolla project says it starts with `FujitsuTEN_GAVN` |
+| 2, type 0x0C | byte 3,645,702,144 | 303 MiB | Not readable by Windows. Starts with `FujitsuTEN_GAVN` (checked in the card image) |
 
 The second partition matches the Corolla project's card exactly (303 MB, partition 1 at sector 63). Windows gives it a drive letter. **If Windows offers to format it, click Cancel.**
+
+The car's software version is dated 1 Nov 2014. On the card, `MM.DAT` and `SS.DAT` are dated 19 Nov 2014, and `EB.DAT` and `RG.DAT` 31 Oct 2012. Guess: the unit is running the images on this card.
+
+### Full card image (checked)
+
+A full image of the whole card (both partitions, every byte) was made on 2026-12-19 with [`tools/backup-sd-card.ps1`](../tools/backup-sd-card.ps1), which only reads the card. It's 3,963,617,280 bytes, SHA-256 `ff9c6b29da151a1adf312af15850dc798692b2793025297ed8336682ed952b03`. It is kept **outside this repo**: it holds Toyota's licensed map data, and it must never be pushed. Note: the card already had Windows' `System Volume Information` folder when this image was taken. The car still accepted the card afterwards (checked on the car).
 
 `device.nng` (in the root and in `navigation\license\`) was last written 11/12/2024, so the car itself writes to the card (guess: card pairing).
 
@@ -64,7 +71,25 @@ Nobody has published a working way to a Windows CE desktop, a file browser, or r
 - **Boot images on the card**: the unit's OS images live on the SD card, not only in the unit. They carry a CRC-32 checksum, and `RG.DAT` holds "boot/validation code" (Source: Corolla project, `docs/FORMAT.md`). Guess: a changed image may be rejected or may stop the unit booting until the original card goes back in. The Corolla project has **never** been tested on a car.
 - **Customising**: the Corolla project's only suggested route is changing the Flash interface and files inside `MM.DAT`. That needs repacking an image and writing it to a card, which is exactly the untested, risky part.
 
-### Service menus (untested on this car)
+### Hidden menus found on this car (checked, from the owner's photos)
+
+The owner reached two menus. *How to open each: still to be written down.*
+
+**Service Menu** (green title bar):
+- *Failure Diagnosis*: System Check, Diagnosis Recorder.
+- *Function Check/Setting* (page 1): Panel&Steering Switch, Touch Switch, Microphone Check, Color Bar, GPS&Vehicle Sensors, Vehicle Signal, HF Voice Quality Setting. There is a *Next Page* not yet photographed.
+- *Service Information*: Program Update, Version Information (Fujitsu TEN, 50.0811 14/11/1, CD DSP 1.04).
+- *Program Update* shows "Press OK to updating program", **blank** current and update versions, and "Please do not turn off ACC", with OK / CANCEL. **Always press CANCEL.** Guess: with nothing to update from, OK might do nothing, but it's the screen most able to brick the unit.
+
+**Line Diag** (blue title bar, a factory test screen):
+- *Connectivity Check*: GPS OK, MIC NG, Rr_CAM OK, AUX NG, USB NG. Guess: NG (no good) here likely just means no test device was plugged in, not a fault.
+- *Vehicle Signal Check*: ILL+ (lights) OFF, SPD (speed) OFF, PKB (parking brake) ON, REV (reverse) OFF. So the unit reads the reverse, park brake and speed signals. Any future mod must respect REV for the rear camera.
+- *Audio Check*: MODE / SEEK DOWN / SEEK UP, AM/FM readout, Speaker Check ON.
+- *Setting* → *Camera Setting*: G-4D (selected), G-5D, G-XUV, S, WR, Y, E1, E2. Guess: these pick the reverse camera's guide lines for each car body. **Leave it on G-4D.**
+
+Photos are in `Images of Head Unit/`, not yet added to the repo.
+
+### Service menus from other units
 
 These are from **other** Fujitsu Ten units. They may do nothing on the 86, or open a dealer menu.
 
@@ -77,9 +102,9 @@ Rules if you try menu 1: parked, handbrake on. **Only look and take photos.** Ne
 
 Stop after any step that fails or looks wrong, and bring the result back to your AI.
 
-1. **Get a card reader that respects the lock switch.** The first read was done with the lock off, so Windows added a hidden `System Volume Information` folder (2 tiny files) to partition 1. It's left in place. Put the original card back in the car and check the map still works. If you get "Invalid SD Card" or "check card", a Toyota dealer can fix it.
-2. **Make a full image of the whole card** (both partitions), from the locked card, with a read-only imaging tool. Keep it in two places. This is your only way back, since no official update stick is known.
-3. **Try service menu 1 once** and photograph the screens (rules above).
+1. ~~Check the car still accepts the card~~ **Done.** The first read was done with the lock off, so Windows added a hidden `System Volume Information` folder (2 tiny files) to partition 1. It's left in place, and the car still accepts the card.
+2. ~~Make a full image of the whole card~~ **Done** (see *Full card image*). Keep a second copy somewhere else (another drive or cloud storage you control). This is your only way back, since no official update stick is known.
+3. ~~Find a service menu~~ **Done** (see *Hidden menus found on this car*). Still to do: write down how each menu was opened, and photograph *Function Check/Setting* → *Next Page*.
 4. **Study copies on the computer only.** The Corolla project's `gavn.py` has read-only commands (`info`, `verify`, `list`, `modules`). Run them on *copies* of this card's `.DAT` files to confirm the header format and list what's inside this build. No writing to any card.
 5. **The first real car test, only if you decide to go further**: write the untouched full image to a **spare** card and see if the car accepts it. If a clone is rejected (card pairing), any card-based mod is a dead end, and the original card must never be changed.
 6. **Ask the community** with the exact names: Fujitsu Ten G-AVN, `ften_gavn11`, `11G-AVN_CBU`, Windows CE 5, SH-4. Best places: Australian 86/BRZ forums, Toyota/Subaru Fujitsu Ten threads, and the Corolla project's author.
