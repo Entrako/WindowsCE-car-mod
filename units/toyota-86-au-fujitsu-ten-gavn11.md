@@ -73,11 +73,18 @@ Nobody has published a working way to a Windows CE desktop, a file browser, or r
 
 ### Hidden menus found on this car (checked, from the owner's photos)
 
-The owner reached two menus. *How to open each: still to be written down.*
+The owner reached two menus. The three physical buttons on the left of the screen are, top to bottom: **AUDIO**, **voice**, **MAP**.
+
+| Menu | How to open it (checked on the car) |
+|---|---|
+| **Line Diag** | Press and hold **all three** left buttons (AUDIO + voice + MAP) together for a few seconds |
+| **Service Menu** | Press and hold the **bottom two** (voice + MAP) for about 1 second, then also press and hold **AUDIO**. It opens after a couple of seconds |
+
+On the Hyundai reference car, holding 3 buttons (including MAP) through a restart opens Windows CE. On this unit, holding all three opens Line Diag instead. Holding them **through a restart** has not been tried. Don't try it without a reason: on some units that kind of combo starts recovery or update modes.
 
 **Service Menu** (green title bar):
 - *Failure Diagnosis*: System Check, Diagnosis Recorder.
-- *Function Check/Setting* (page 1): Panel&Steering Switch, Touch Switch, Microphone Check, Color Bar, GPS&Vehicle Sensors, Vehicle Signal, HF Voice Quality Setting. There is a *Next Page* not yet photographed.
+- *Function Check/Setting* (page 1): Panel&Steering Switch, Touch Switch, Microphone Check, Color Bar, GPS&Vehicle Sensors, Vehicle Signal, HF Voice Quality Setting. *Next Page* is empty (checked).
 - *Service Information*: Program Update, Version Information (Fujitsu TEN, 50.0811 14/11/1, CD DSP 1.04).
 - *Program Update* shows "Press OK to updating program", **blank** current and update versions, and "Please do not turn off ACC", with OK / CANCEL. **Always press CANCEL.** Guess: with nothing to update from, OK might do nothing, but it's the screen most able to brick the unit.
 
@@ -87,7 +94,7 @@ The owner reached two menus. *How to open each: still to be written down.*
 - *Audio Check*: MODE / SEEK DOWN / SEEK UP, AM/FM readout, Speaker Check ON.
 - *Setting* → *Camera Setting*: G-4D (selected), G-5D, G-XUV, S, WR, Y, E1, E2. Guess: these pick the reverse camera's guide lines for each car body. **Leave it on G-4D.**
 
-Photos are in `Images of Head Unit/`, not yet added to the repo.
+The photos are kept locally by the owner, next to the card image, not in the repo.
 
 ### Service menus from other units
 
@@ -104,7 +111,7 @@ Stop after any step that fails or looks wrong, and bring the result back to your
 
 1. ~~Check the car still accepts the card~~ **Done.** The first read was done with the lock off, so Windows added a hidden `System Volume Information` folder (2 tiny files) to partition 1. It's left in place, and the car still accepts the card.
 2. ~~Make a full image of the whole card~~ **Done** (see *Full card image*). Keep a second copy somewhere else (another drive or cloud storage you control). This is your only way back, since no official update stick is known.
-3. ~~Find a service menu~~ **Done** (see *Hidden menus found on this car*). Still to do: write down how each menu was opened, and photograph *Function Check/Setting* → *Next Page*.
+3. ~~Find a service menu~~ **Done** (see *Hidden menus found on this car*).
 4. **Study copies on the computer only.** The Corolla project's `gavn.py` has read-only commands (`info`, `verify`, `list`, `modules`). Run them on *copies* of this card's `.DAT` files to confirm the header format and list what's inside this build. No writing to any card.
 5. **The first real car test, only if you decide to go further**: write the untouched full image to a **spare** card and see if the car accepts it. If a clone is rejected (card pairing), any card-based mod is a dead end, and the original card must never be changed.
 6. **Ask the community** with the exact names: Fujitsu Ten G-AVN, `ften_gavn11`, `11G-AVN_CBU`, Windows CE 5, SH-4. Best places: Australian 86/BRZ forums, Toyota/Subaru Fujitsu Ten threads, and the Corolla project's author.
