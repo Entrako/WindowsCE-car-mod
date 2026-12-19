@@ -73,7 +73,7 @@ Nobody has published a working way to a Windows CE desktop, a file browser, or r
 
 ### Hidden menus found on this car (checked, from the owner's photos)
 
-The owner reached two menus. The three physical buttons on the left of the screen are, top to bottom: **AUDIO**, **voice**, **MAP**.
+The owner reached two menus. Both are in the car's service book, so they are meant to be used. The three physical buttons on the left of the screen are, top to bottom: **AUDIO**, **voice**, **MAP**.
 
 | Menu | How to open it (checked on the car) |
 |---|---|
@@ -112,7 +112,7 @@ Stop after any step that fails or looks wrong, and bring the result back to your
 1. ~~Check the car still accepts the card~~ **Done.** The first read was done with the lock off, so Windows added a hidden `System Volume Information` folder (2 tiny files) to partition 1. It's left in place, and the car still accepts the card.
 2. ~~Make a full image of the whole card~~ **Done** (see *Full card image*). Keep a second copy somewhere else (another drive or cloud storage you control). This is your only way back, since no official update stick is known.
 3. ~~Find a service menu~~ **Done** (see *Hidden menus found on this car*).
-4. **Study copies on the computer only.** The Corolla project's `gavn.py` has read-only commands (`info`, `verify`, `list`, `modules`). Run them on *copies* of this card's `.DAT` files to confirm the header format and list what's inside this build. No writing to any card.
+4. **Study copies on the computer only.** Using copies of this card's `.DAT` files, check the 512-byte header and the checksum against the Corolla project's `docs/FORMAT.md`, and list the programs and files inside this build. Use a small read-only reader written for this repo, not the Corolla project's `gavn.py` (unknown author, untested: read its notes, don't run its code). No writing to any card.
 5. **The first real car test, only if you decide to go further**: write the untouched full image to a **spare** card and see if the car accepts it. If a clone is rejected (card pairing), any card-based mod is a dead end, and the original card must never be changed.
 6. **Ask the community** with the exact names: Fujitsu Ten G-AVN, `ften_gavn11`, `11G-AVN_CBU`, Windows CE 5, SH-4. Best places: Australian 86/BRZ forums, Toyota/Subaru Fujitsu Ten threads, and the Corolla project's author.
 
